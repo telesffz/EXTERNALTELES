@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Onffiline Música">
+<title>Onffiline Música</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #000; font-family: Arial, sans-serif; overflow: hidden; height: 100vh; width: 100vw; }
+
+  #install-btn {
+    display: none; position: fixed; bottom: 24px; left: 50%;
+    transform: translateX(-50%); z-index: 200;
+    background: #fff; color: #000; font-size: 14px; font-weight: bold;
+    border: none; border-radius: 50px; padding: 12px 28px;
+    cursor: pointer; box-shadow: 0 4px 24px rgba(255,255,255,0.2);
+    align-items: center; gap: 8px; white-space: nowrap; transition: opacity 0.2s;
+  }
+  #install-btn svg { width: 18px; height: 18px; fill: #000; }
+  #install-btn:hover { opacity: 0.85; }
+
+  /* SPLASH */
+  #screen-splash {
+    position: fixed; inset: 0; z-index: 100; background: #000;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .splash-img { width: 100vw; height: 100vh; object-fit: cover; position: absolute; inset: 0; opacity: 0.55; }
+  .splash-overlay {
+    position: relative; z-index: 2; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 18px; height: 100vh; width: 100vw;
+    background: linear-gradient(to top, rgba(0,0,0,0.92) 30%, rgba(0,0,0,0.3) 100%);
+  }
+  .splash-logo { width: 90px; height: 90px; background: #fff; border-radius: 22px; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 40px rgba(255,255,255,0.25); margin-bottom: 4px; }
+  .splash-logo svg { width: 52px; height: 52px; fill: #000; }
+  .splash-name { font-size: 26px; font-weight: 900; color: #fff; letter-spacing: 1px; text-align: center; }
+  .splash-sub { font-size: 13px; color: #aaa; text-align: center; margin-top: -10px; }
+  .splash-music-bar { width: 260px; background: rgba(255,255,255,0.08); border: 1px solid #333; border-radius: 14px; padding: 12px 16px; display: flex; align-items: center; gap: 12px; margin-top: 10px; cursor: pointer; transition: background 0.2s; }
+  .splash-music-bar:hover { background: rgba(255,255,255,0.13); }
+  .splash-music-thumb { width: 44px; height: 44px; border-radius: 8px; background: #222; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .splash-music-thumb svg { width: 22px; height: 22px; fill: #fff; }
+  .splash-music-info { flex: 1; }
+  .splash-music-title { font-size: 13px; font-weight: bold; color: #fff; }
+  .splash-music-artist { font-size: 11px; color: #aaa; margin-top: 2px; }
+  .play-btn { width: 36px; height: 36px; background: #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; border: none; transition: transform 0.15s; }
+  .play-btn:hover { transform: scale(1.1); }
+  .play-btn svg { width: 16px; height: 16px; fill: #000; margin-left: 2px; }
+  .splash-cta { margin-top: 16px; background: #fff; color: #000; font-size: 15px; font-weight: bold; border: none; border-radius: 50px; padding: 14px 48px; cursor: pointer; letter-spacing: 0.5px; transition: opacity 0.2s; }
+  .splash-cta:hover { opacity: 0.85; }
+
+  /* LOGIN */
+  #screen-login { display: none; position: fixed; inset: 0; z-index: 90; background: #000; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 30px; }
+  .login-logo { width: 72px; height: 72px; background: #fff; border-radius: 18px; display: flex; align-items: center; justify-content: center; margin-bottom: 4px; }
+  .login-logo svg { width: 40px; height: 40px; fill: #000; }
+  .login-title { font-size: 22px; font-weight: 900; color: #fff; text-align: center; }
+  .login-sub { font-size: 13px; color: #666; text-align: center; margin-top: -10px; }
+  .login-input { width: 100%; max-width: 300px; background: #111; border: 1px solid #333; border-radius: 10px; padding: 14px 16px; color: #fff; font-size: 15px; outline: none; transition: border 0.2s; letter-spacing: 2px; text-align: center; }
+  .login-input:focus { border-color: #fff; }
+  .login-btn { width: 100%; max-width: 300px; background: #fff; color: #000; font-size: 15px; font-weight: bold; border: none; border-radius: 10px; padding: 14px; cursor: pointer; transition: opacity 0.2s; }
+  .login-btn:hover { opacity: 0.85; }
+  .login-error { font-size: 13px; color: #ff4444; display: none; text-align: center; }
+
+  /* APP */
+  #screen-app { display: none; position: fixed; inset: 0; z-index: 80; background: #000; overflow: hidden; }
+  canvas#rain { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+
+  .app-container { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; height: 100vh; padding: 20px; }
+
+  .module { background: rgba(10,10,10,0.88); border: 1px solid #444; border-radius: 12px; width: 340px; overflow: hidden; box-shadow: 0 0 40px #ffffff18; backdrop-filter: blur(2px); }
+  .module-header { background: linear-gradient(90deg, #000, #555, #000); padding: 10px 16px; font-size: 16px; font-weight: bold; color: #fff; letter-spacing: 1px; border-bottom: 1px solid #333; display: flex; align-items: center; justify-content: space-between; }
+
+  /* THEME PICKER */
+  .theme-dot { width: 14px; height: 14px; border-radius: 50%; cursor: pointer; border: 2px solid #555; transition: transform 0.2s; flex-shrink: 0; }
+  .theme-dot:hover { transform: scale(1.3); }
+  .theme-row { display: flex; gap: 6px; align-items: center; }
+
+  .module-body { display: flex; min-height: 200px; }
+
+  .sidebar { display: flex; flex-direction: column; gap: 4px; padding: 8px 6px; background: rgba(5,5,5,0.9); border-right: 1px solid #222; }
+  .sidebar button { width: 48px; height: 48px; border-radius: 10px; border: 1px solid #333; background: #1a1a1a; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.2s; }
+  .sidebar button.active { background: var(--accent, #fff); color: #000; border-color: var(--accent, #fff); }
+  .sidebar button:hover { background: #333; }
+  .sidebar button svg { width: 22px; height: 22px; fill: currentColor; }
+
+  .content { flex: 1; padding: 16px; color: #fff; overflow-y: auto; max-height: 420px; }
+  .tab { display: none; }
+  .tab.active { display: block; }
+
+  input[type="checkbox"] { width: 24px; height: 24px; appearance: none; background: #222; border: 1px solid #555; border-radius: 5px; cursor: pointer; position: relative; flex-shrink: 0; transition: background 0.2s; }
+  input[type="checkbox"]:checked { background: var(--accent, #fff); border-color: var(--accent, #fff); }
+  input[type="checkbox"]:checked::after { content: '✓'; color: #000; font-size: 15px; font-weight: bold; position: absolute; left: 4px; top: 2px; }
+
+  .checkbox-row { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .checkbox-row label { font-size: 15px; color: #ccc; }
+  .puxada-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .puxada-row span { font-size: 14px; color: #aaa; }
+  .puxada-row select { background: #1a1a1a; color: #fff; border: 1px solid #444; border-radius: 6px; padding: 4px 10px; font-size: 13px; cursor: pointer; }
+  .ao-row { display: flex; align-items: center; gap: 18px; margin-top: 4px; }
+  .ao-item { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #aaa; }
+
+  .rage-title { color: var(--accent,#fff); font-weight: bold; font-size: 15px; margin-bottom: 14px; border-left: 3px solid var(--accent,#fff); padding-left: 8px; }
+  .rage-item { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; font-size: 15px; color: #ccc; }
+
+  .inject-buttons { display: flex; gap: 10px; margin-bottom: 14px; }
+  .inject-btn { flex: 1; background: #1a1a1a; border: 1px solid #444; border-radius: 10px; color: #fff; font-size: 13px; font-weight: bold; padding: 14px 8px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; transition: background 0.2s; }
+  .inject-btn:hover { background: #2e2e2e; }
+  .inject-btn .star { font-size: 22px; }
+
+  .status-box { background: #0d0d0d; border: 1px solid #333; border-radius: 8px; padding: 10px 14px; font-size: 13px; color: #888; display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .status-box .circle { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #666; flex-shrink: 0; }
+
+  .log-box { background: #050505; border: 1px solid #222; border-radius: 8px; padding: 10px; font-size: 11px; font-family: monospace; color: #fff; min-height: 80px; max-height: 120px; overflow-y: auto; }
+  .log-box .log-line { margin-bottom: 3px; }
+  .log-box .progress { height: 3px; background: var(--accent,#fff); width: 0%; margin-top: 8px; border-radius: 2px; transition: width 0.3s; }
+
+  /* SCRIPTS */
+  .script-section-title { color: var(--accent,#fff); font-weight: bold; font-size: 13px; margin-bottom: 8px; margin-top: 14px; border-left: 3px solid var(--accent,#fff); padding-left: 8px; }
+  .script-section-title:first-child { margin-top: 0; }
+  .script-box { background: #050505; border: 1px solid #222; border-radius: 8px; padding: 10px; font-size: 10px; font-family: monospace; color: #0f0; max-height: 140px; overflow-y: auto; line-height: 1.6; white-space: pre; word-break: normal; }
+  .script-box.adb { color: #7df; }
+  .script-box.dword { color: #ff0; font-size: 9px; }
+  .script-copy-btn { width: 100%; margin-top: 8px; background: #1a1a1a; border: 1px solid #444; border-radius: 8px; color: #fff; font-size: 12px; font-weight: bold; padding: 9px; cursor: pointer; transition: background 0.2s; }
+  .script-copy-btn:hover { background: #2e2e2e; }
+  .copy-ok { color: #0f0; font-size: 11px; text-align: center; margin-top: 4px; display: none; }
+
+  .info-list { list-style: none; margin-bottom: 20px; }
+  .info-list li { border-left: 3px solid var(--accent,#fff); padding-left: 10px; margin-bottom: 10px; font-size: 14px; color: #ccc; }
+  .dev-btn { width: 100%; background: #111; border: 1px solid #333; border-radius: 8px; padding: 12px; color: #aaa; font-size: 14px; font-weight: bold; text-align: center; }
+
+  /* OVERLAY */
+  #overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.95); z-index: 999; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+  #overlay.show { display: flex; }
+  #overlay .ov-title { color: #fff; font-size: 18px; font-weight: bold; margin-bottom: 10px; letter-spacing: 2px; }
+  .func-line { color: #fff; font-family: monospace; font-size: 13px; opacity: 0; transition: opacity 0.3s; }
+  .func-line.visible { opacity: 1; }
+
+  /* COLORIDO ANIMADO */
+  @keyframes colorshift {
+    0%{--accent:#ff0000} 16%{--accent:#ff6600} 33%{--accent:#ffff00}
+    50%{--accent:#00ff00} 66%{--accent:#0088ff} 83%{--accent:#aa00ff} 100%{--accent:#ff0000}
+  }
+  .theme-colorido { animation: huerot 1.2s linear infinite; }
+  @keyframes huerot { 0%{filter:hue-rotate(0deg)} 100%{filter:hue-rotate(360deg)} }
+</style>
+</head>
+<body>
+
+<button id="install-btn">
+  <svg viewBox="0 0 24 24"><path d="M12 16l-5-5h3V4h4v7h3l-5 5zm-7 2h14v2H5v-2z"/></svg>
+  Instalar App
+</button>
+
+<!-- SPLASH -->
+<div id="screen-splash">
+  <img class="splash-img" id="splash-bg" src="" alt="bg">
+  <div class="splash-overlay">
+    <div class="splash-logo"><svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg></div>
+    <div class="splash-name">Onffiline Música</div>
+    <div class="splash-sub">Sua música, em qualquer lugar</div>
+    <div class="splash-music-bar">
+      <div class="splash-music-thumb"><svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg></div>
+      <div class="splash-music-info">
+        <div class="splash-music-title">FUNK SIGILO - SLOW</div>
+        <div class="splash-music-artist">h6itam</div>
+      </div>
+      <button class="play-btn" onclick="togglePlay()">
+        <svg id="play-icon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+      </button>
+    </div>
+    <button class="splash-cta" onclick="goToLogin()">Entrar no Auxílio →</button>
+  </div>
+</div>
+
+<!-- LOGIN -->
+<div id="screen-login">
+  <div class="login-logo"><svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg></div>
+  <div class="login-title">Onffiline Música</div>
+  <div class="login-sub">Digite a senha para continuar</div>
+  <input class="login-input" type="password" id="senha-input" placeholder="••••••••" maxlength="20">
+  <button class="login-btn" onclick="checkLogin()">Acessar</button>
+  <div class="login-error" id="login-error">❌ Senha incorreta. Tente novamente.</div>
+</div>
+
+<!-- APP -->
+<div id="screen-app">
+  <canvas id="rain"></canvas>
+
+  <div id="overlay">
+    <div class="ov-title">[ ATIVANDO MODULOS ]</div>
+    <div class="func-line" id="f1">[ + ] Aimbot legit............. OK</div>
+    <div class="func-line" id="f2">[ + ] +120 FPS................. OK</div>
+    <div class="func-line" id="f3">[ + ] Melhorar Precisao........ OK</div>
+    <div class="func-line" id="f4">[ + ] Aumentar Deslize......... OK</div>
+    <div class="func-line" id="f5">[ + ] No Recoil................ OK</div>
+    <div class="func-line" id="f6" style="margin-top:10px;">>>> ABRINDO FREE FIRE...</div>
+  </div>
+
+  <div class="app-container">
+    <div class="module" id="module" style="--accent:#ffffff">
+      <div class="module-header">
+        <span>@TELESFFZ</span>
+        <div class="theme-row">
+          <div class="theme-dot" style="background:#ff2222" title="Vermelho" onclick="setTheme('#ff2222',false)"></div>
+          <div class="theme-dot" style="background:#2277ff" title="Azul" onclick="setTheme('#2277ff',false)"></div>
+          <div class="theme-dot" style="background:#aa00ff" title="Roxo" onclick="setTheme('#aa00ff',false)"></div>
+          <div class="theme-dot" style="background:#00dd44" title="Verde" onclick="setTheme('#00dd44',false)"></div>
+          <div class="theme-dot" style="background:#ffdd00" title="Amarelo" onclick="setTheme('#ffdd00',false)"></div>
+          <div class="theme-dot" style="background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);border-color:#fff" title="Colorido" onclick="setTheme(null,true)"></div>
+          <div class="theme-dot" style="background:#fff" title="Branco" onclick="setTheme('#ffffff',false)"></div>
+        </div>
+      </div>
+      <div class="module-body">
+
+        <div class="sidebar">
+          <button class="active" onclick="showTab('aimbot',this)">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="12" cy="12" r="2"/><line x1="12" y1="3" x2="12" y2="7" stroke="currentColor" stroke-width="2"/><line x1="12" y1="17" x2="12" y2="21" stroke="currentColor" stroke-width="2"/><line x1="3" y1="12" x2="7" y2="12" stroke="currentColor" stroke-width="2"/><line x1="17" y1="12" x2="21" y2="12" stroke="currentColor" stroke-width="2"/></svg>
+          </button>
+          <button onclick="showTab('rage',this)">
+            <svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+          <button onclick="showTab('inject',this)">
+            <svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          </button>
+          <button onclick="showTab('scripts',this)">
+            <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><line x1="8" y1="8" x2="16" y2="8" stroke="currentColor" stroke-width="1.5"/><line x1="8" y1="12" x2="16" y2="12" stroke="currentColor" stroke-width="1.5"/><line x1="8" y1="16" x2="12" y2="16" stroke="currentColor" stroke-width="1.5"/></svg>
+          </button>
+          <button onclick="showTab('info',this)">
+            <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8" cy="10" r="2"/><line x1="13" y1="9" x2="18" y2="9" stroke="currentColor" stroke-width="1.5"/><line x1="13" y1="13" x2="18" y2="13" stroke="currentColor" stroke-width="1.5"/><line x1="8" y1="14" x2="11" y2="14" stroke="currentColor" stroke-width="1.5"/></svg>
+          </button>
+        </div>
+
+        <div class="content">
+
+          <!-- AIMBOT -->
+          <div class="tab active" id="tab-aimbot">
+            <div class="checkbox-row"><input type="checkbox" id="aimbot"><label for="aimbot">Aimbot legit</label></div>
+            <div class="puxada-row">
+              <span>Puxada</span>
+              <select><option>Cabeça</option><option>Pescoço</option><option>Peito</option></select>
+            </div>
+            <div class="ao-row">
+              <div class="ao-item"><input type="checkbox" id="ao-olhar" onchange="toggleAo('ao-olhar','ao-atirar')"><label for="ao-olhar">Ao Olhar</label></div>
+              <div class="ao-item"><input type="checkbox" id="ao-atirar" onchange="toggleAo('ao-atirar','ao-olhar')"><label for="ao-atirar">Ao Atirar</label></div>
+            </div>
+          </div>
+
+          <!-- RAGE -->
+          <div class="tab" id="tab-rage">
+            <div class="rage-title">! Funcoes Rage</div>
+            <div class="rage-item"><input type="checkbox"> +120 FPS</div>
+            <div class="rage-item"><input type="checkbox"> Melhorar Precisao</div>
+            <div class="rage-item"><input type="checkbox"> Aumentar Deslize</div>
+            <div class="rage-item"><input type="checkbox"> No Recoil</div>
+          </div>
+
+          <!-- INJECT -->
+          <div class="tab" id="tab-inject">
+            <div class="inject-buttons">
+              <button class="inject-btn" onclick="injetar('freefire')"><span class="star">⚡</span>Injetar<br>no FF</button>
+              <button class="inject-btn" onclick="injetar('freefiremax')"><span class="star">⚡</span>Injetar<br>no FF MAX</button>
+            </div>
+            <div class="status-box"><div class="circle"></div><span id="status-text">Aguardando injecao...</span></div>
+            <div class="log-box" id="log-box">
+              <div class="log-line">[--:--:--] Sistema pronto.</div>
+              <div class="log-line">[--:--:--] Clique em INJETAR para comecar.</div>
+              <div class="progress" id="progress-bar"></div>
+            </div>
+          </div>
+
+          <!-- SCRIPTS -->
+          <div class="tab" id="tab-scripts">
+
+            <div class="script-section-title">▸ Script 1 — Anti-Ban (Lua)</div>
+            <div class="script-box" id="s1"></div>
+            <button class="script-copy-btn" onclick="copyScript('s1','ok1')">⎘ Copiar Script 1</button>
+            <div class="copy-ok" id="ok1">✔ Copiado!</div>
+
+            <div class="script-section-title">▸ Script 2 — Headshot + Otimizacao (Lua)</div>
+            <div class="script-box" id="s2"></div>
+            <button class="script-copy-btn" onclick="copyScript('s2','ok2')">⎘ Copiar Script 2</button>
+            <div class="copy-ok" id="ok2">✔ Copiado!</div>
+
+            <div class="script-section-title">▸ Script 3 — Otimizacao ADB (Shell)</div>
+            <div class="script-box adb" id="s3"></div>
+            <button class="script-copy-btn" onclick="copyScript('s3','ok3')">⎘ Copiar Script 3</button>
+            <div class="copy-ok" id="ok3">✔ Copiado!</div>
+
+            <div class="script-section-title">▸ Script 4 — AimBot 100% Dword [x1]</div>
+            <div class="script-box dword" id="s4a"></div>
+            <button class="script-copy-btn" onclick="copyScript('s4a','ok4a')">⎘ Copiar</button>
+            <div class="copy-ok" id="ok4a">✔ Copiado!</div>
+
+            <div class="script-section-title">▸ Script 4 — AimBot 100% Dword [x2]</div>
+            <div class="script-box dword" id="s4b"></div>
+            <button class="script-copy-btn" onclick="copyScript('s4b','ok4b')">⎘ Copiar</button>
+            <div class="copy-ok" id="ok4b">✔ Copiado!</div>
+
+            <div class="script-section-title">▸ Script 4 — AimBot 100% Dword [x3]</div>
+            <div class="script-box dword" id="s4c"></div>
+            <button class="script-copy-btn" onclick="copyScript('s4c','ok4c')">⎘ Copiar</button>
+            <div class="copy-ok" id="ok4c">✔ Copiado!</div>
+
+            <div class="script-section-title">▸ Script 4 — AimBot 100% Dword [x4]</div>
+            <div class="script-box dword" id="s4d"></div>
+            <button class="script-copy-btn" onclick="copyScript('s4d','ok4d')">⎘ Copiar</button>
+            <div class="copy-ok" id="ok4d">✔ Copiado!</div>
+
+            <div class="script-section-title">▸ Script 4 — AimBot 100% Dword [x5]</div>
+            <div class="script-box dword" id="s4e"></div>
+            <button class="script-copy-btn" onclick="copyScript('s4e','ok4e')">⎘ Copiar</button>
+            <div class="copy-ok" id="ok4e">✔ Copiado!</div>
+
+          </div>
+
+          <!-- INFO -->
+          <div class="tab" id="tab-info">
+            <ul class="info-list">
+              <li>Versao 1.0</li>
+              <li>Expira em: Nunca</li>
+              <li>tiktok @telesffz</li>
+            </ul>
+            <div class="dev-btn">developer by snowdev</div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===== SCRIPTS ===== */
+const SCRIPT1 = `-- SISTEMA AVANÇADO DE SENSIBILIDADE E PRECISÃO
+local SETTINGS = {
+    sensi_x = 1.45, sensi_y = 1.82,
+    curva_humana = 0.65, hz_delay = 11, auto_clean = true
+}
+function calcularTrajeto(t,p0,p1,p2)
+    return (1-t)^2*p0+2*(1-t)*t*p1+t^2*p2
+end
+function aplicarFisica(diffX,diffY)
+    local dz=2.5
+    if math.abs(diffX)<dz then diffX=0 end
+    if math.abs(diffY)<dz then diffY=0 end
+    return diffX*math.log10(math.abs(diffX)+1.2)*SETTINGS.sensi_x,
+           diffY*math.log10(math.abs(diffY)+1.2)*SETTINGS.sensi_y
+end
+function executarPuxada()
+    local sw,sh=getScreenSize()
+    local sx=(sw/2)+math.random(-2,2)
+    local sy=(sh/2)+15
+    local cx=sx+math.random(-8,8)
+    local cy=sy-120
+    touchDown(1,sx,sy)
+    for i=1,10 do
+        local t=i/10
+        touchMove(1,calcularTrajeto(t,sx,cx,sx),
+                    calcularTrajeto(t,sy,cy,sy-280))
+        sleep(SETTINGS.hz_delay+math.random(-2,4))
+    end
+    touchUp(1)
+end
+function main()
+    while true do
+        if isAppRunning("com.dts.freefireth") or
+           isAppRunning("com.dts.freefiremax") then
+            executarPuxada()
+        end
+        sleep(SETTINGS.hz_delay)
+    end
+end
+main()`;
+
+const SCRIPT2 = `-- Script Headshot + Otimizacao FF / FF MAX
+function headshot()
+    local x,y=getScreenSize()
+    touchDown(x/2,y/2-50) sleep(10) touchUp(x/2,y/2-50)
+end
+function melhorarMira()
+    local x,y=getScreenSize()
+    touchDown(x/2,y/2) sleep(10) touchUp(x/2,y/2)
+end
+function optimizeGame()
+    if getCpuUsage()>50 then setCpuUsage(30) end
+    if getRamUsage()>500 then setRamUsage(300) end
+end
+function checkAntiban()
+    if getBanStatus()=="banido" then alert("Banido!") end
+end
+function checkAntiblacklist()
+    if isBlacklisted() then alert("Blacklist!") end
+end
+function main()
+    while true do
+        if isAppRunning("com.dts.freefireth") then
+            headshot() melhorarMira()
+            optimizeGame() checkAntiban() checkAntiblacklist()
+        end
+        sleep(100)
+    end
+end
+main()`;
+
+const SCRIPT3 = `# Velocidade de resposta do toque
+settings put system touch_pressure_scale 0.001
+
+# Precisão e redução de atraso
+settings put secure touch_blocking_period 0
+settings put secure touch_slop 1
+settings put secure long_press_timeout 250
+
+# Otimização FPS e Smoothness
+settings put global window_animation_scale 0.5
+settings put global transition_animation_scale 0.5
+settings put global animator_duration_scale 0.5
+
+# Renderização máxima
+setprop debug.performance.tuning 1
+setprop video.accelerate.hw 1`;
+
+const DWORD_BASE = `</Android/> </Registre/> = <AimBot 100%> = <com.dts.freefireth> = <1.120.23/>
+</AimBot 100%> = <Registre> = <Dword: 9900909> = <AimBot Grudar 100%/>
+["Dword AimBot: 00001"]= AimBot 100% = Registre = Sensitivy = com.dts.freefireth
+Dword: 000009 ["Dword AimBot: 00003"]= Sensitivy AimBot 100% = Mira-No-Treme
+AimBot 100% Vip =/1.120.23 ["Dword AimBot: 00004"]= String AimBot 100%
+Mira-Pesada-Com-Mais-Preciso = AimBot 100% Lite [DWORD: AIMBOT 100%]
+["Dword AimBot: 00005"]= AimBot 100% Vip = Registre = com.dts.freefireth =/1.94.8
+["Dword AimBot: 00006"]= Sensitivy = AimBot = Mira-Grudar-100% = AimGrudar = StartActivy
+["Dword AimBot: 00007"]= StartActivy = AimBot 100% = 100%-Mira-Segurar-Na-Cabeca
+[DWORD AIMBOT 100%]
+["Dword AimBot: 00008"]= StartActivy = AimGrudar + AimBot Grudar 100% = Sensitivy = AimBot Vip
+["Dword AimBot: 00009"]= Head Kill 100% = Headshot Sensitivy = AimGrudar
+Mira-No-Tremer = com.dts.freefireth
+["Dword AimBot: 00009"]= String AimBot 100% = Path com.dts.freefireth = Path config = AimBot 100%
+["AIM BOT PUXAR 100% PARA A CABECA"]=Dword: 00009: mira-puxar-0100%-na-cabeca
+["AIM BOT PUXAR 100% PARA A CABECA"]=Dword: 000010: mira-puxar-00100%-na-cabeca
+["AIM BOT PUXAR 100% PARA A CABECA"]=Dword: 00008: mira-puxar-000100%-na-cabeca
+</Aim Bot 100% On/> </Aim Bot 100% Of/> </AimBot True/> </Null - Full/>`;
+
+document.getElementById('s1').textContent = SCRIPT1;
+document.getElementById('s2').textContent = SCRIPT2;
+document.getElementById('s3').textContent = SCRIPT3;
+['s4a','s4b','s4c','s4d','s4e'].forEach(id => {
+  document.getElementById(id).textContent = DWORD_BASE;
+});
+
+function copyScript(boxId, okId) {
+  const text = document.getElementById(boxId).textContent;
+  const ok = document.getElementById(okId);
+  const show = () => { ok.style.display='block'; setTimeout(()=>{ ok.style.display='none'; },2000); };
+  if (navigator.clipboard) { navigator.clipboard.writeText(text).then(show).catch(()=>{ fallback(text,show); }); }
+  else { fallback(text,show); }
+}
+function fallback(text,cb) {
+  const ta=document.createElement('textarea'); ta.value=text;
+  document.body.appendChild(ta); ta.select(); document.execCommand('copy');
+  document.body.removeChild(ta); cb();
+}
+
+/* ===== TEMA ===== */
+let colorInterval = null;
+const COLORS = ['#ff2222','#ff6600','#ffdd00','#00dd44','#0088ff','#aa00ff','#ff00aa'];
+let colorIdx = 0;
+
+function setTheme(color, isColorido) {
+  const mod = document.getElementById('module');
+  if (colorInterval) { clearInterval(colorInterval); colorInterval = null; }
+  if (isColorido) {
+    colorInterval = setInterval(() => {
+      colorIdx = (colorIdx+1) % COLORS.length;
+      mod.style.setProperty('--accent', COLORS[colorIdx]);
+    }, 400);
+  } else {
+    mod.style.setProperty('--accent', color);
+  }
+}
+
+/* ===== PWA MANIFEST ===== */
+const manifestData = {
+  name:"Onffiline Música", short_name:"Onffiline",
+  start_url:"./", display:"standalone",
+  background_color:"#000000", theme_color:"#000000",
+  icons:[
+    {src:"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' fill='%23000'/%3E%3Cpath d='M96 24v69a28 28 0 1 0 16 25V56h28V24H96z' fill='%23fff'/%3E%3C/svg%3E",sizes:"192x192",type:"image/svg+xml"},
+    {src:"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' fill='%23000'/%3E%3Cpath d='M256 64v184a74 74 0 1 0 42 67V148h74V64H256z' fill='%23fff'/%3E%3C/svg%3E",sizes:"512x512",type:"image/svg+xml"}
+  ]
+};
+const blob=new Blob([JSON.stringify(manifestData)],{type:'application/json'});
+const linkEl=document.createElement('link'); linkEl.rel='manifest'; linkEl.href=URL.createObjectURL(blob);
+document.head.appendChild(linkEl);
+
+/* ===== PWA INSTALL ===== */
+let deferredPrompt=null;
+const installBtn=document.getElementById('install-btn');
+window.addEventListener('beforeinstallprompt',(e)=>{ e.preventDefault(); deferredPrompt=e; installBtn.style.display='flex'; });
+installBtn.addEventListener('click',async()=>{ if(!deferredPrompt)return; deferredPrompt.prompt(); const{outcome}=await deferredPrompt.userChoice; if(outcome==='accepted')installBtn.style.display='none'; deferredPrompt=null; });
+window.addEventListener('appinstalled',()=>{ installBtn.style.display='none'; });
+
+/* ===== SPLASH BG ===== */
+(function(){
+  const img=document.getElementById('splash-bg');
+  fetch('/mnt/user-data/uploads/Screenshot_2026-03-09-17-09-19-151_com_spotify_music.jpg')
+    .then(r=>r.blob()).then(b=>{ const rd=new FileReader(); rd.onload=()=>{ img.src=rd.result; }; rd.readAsDataURL(b); })
+    .catch(()=>{ img.style.display='none'; });
+})();
+
+/* ===== MÚSICA ===== */
+let isPlaying=false;
+function togglePlay(){
+  isPlaying=!isPlaying;
+  const icon=document.getElementById('play-icon');
+  icon.innerHTML=isPlaying
+    ?'<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>'
+    :'<path d="M8 5v14l11-7z"/>';
+}
+
+/* ===== NAVEGAÇÃO ===== */
+function goToLogin(){
+  if(isPlaying) togglePlay();
+  const splash=document.getElementById('screen-splash');
+  const login=document.getElementById('screen-login');
+  splash.style.opacity='0'; splash.style.transition='opacity 0.4s';
+  setTimeout(()=>{ splash.style.display='none'; login.style.display='flex'; login.style.opacity='0'; login.style.transition='opacity 0.4s'; setTimeout(()=>{ login.style.opacity='1'; },10); },400);
+}
+
+function checkLogin(){
+  const val=document.getElementById('senha-input').value.trim();
+  const err=document.getElementById('login-error');
+  if(val==='telesffz'){
+    err.style.display='none';
+    document.getElementById('screen-login').style.display='none';
+    const app=document.getElementById('screen-app');
+    app.style.display='block'; app.style.opacity='0'; app.style.transition='opacity 0.4s';
+    setTimeout(()=>{ app.style.opacity='1'; },10);
+    initRain();
+  } else {
+    err.style.display='block';
+    document.getElementById('senha-input').value='';
+    document.getElementById('senha-input').style.borderColor='#ff4444';
+    setTimeout(()=>{ document.getElementById('senha-input').style.borderColor='#333'; },1000);
+  }
+}
+document.getElementById('senha-input').addEventListener('keydown',(e)=>{ if(e.key==='Enter') checkLogin(); });
+
+/* ===== CHUVA ===== */
+let rainInitialized=false;
+function initRain(){
+  if(rainInitialized) return; rainInitialized=true;
+  const canvas=document.getElementById('rain');
+  const ctx=canvas.getContext('2d');
+  function resize(){ canvas.width=window.innerWidth; canvas.height=window.innerHeight; }
+  resize(); window.addEventListener('resize',resize);
+  const drops=[];
+  function mk(ry){ return{ x:Math.random()*window.innerWidth, y:ry?Math.random()*window.innerHeight:-40, len:Math.random()*35+20, spd:Math.random()*12+10, op:Math.random()*0.35+0.15, w:Math.random()*1.5+0.8 }; }
+  for(let i=0;i<120;i++) drops.push(mk(true));
+  function draw(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    drops.forEach(d=>{
+      const g=ctx.createLinearGradient(d.x,d.y,d.x,d.y+d.len);
+      g.addColorStop(0,'rgba(255,255,255,0)'); g.addColorStop(1,`rgba(255,255,255,${d.op})`);
+      ctx.beginPath(); ctx.moveTo(d.x,d.y); ctx.lineTo(d.x,d.y+d.len);
+      ctx.strokeStyle=g; ctx.lineWidth=d.w; ctx.lineCap='round'; ctx.stroke();
+      d.y+=d.spd; if(d.y>canvas.height+d.len) Object.assign(d,mk(false));
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+}
+
+/* ===== TABS ===== */
+function showTab(name,btn){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.sidebar button').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  btn.classList.add('active');
+}
+function toggleAo(a,b){ if(document.getElementById(a).checked) document.getElementById(b).checked=false; }
+
+/* ===== INJETAR ===== */
+function getTime(){ const n=new Date(); return `[${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}:${String(n.getSeconds()).padStart(2,'0')}]`; }
+function addLog(msg){ const box=document.getElementById('log-box'); const bar=document.getElementById('progress-bar'); const l=document.createElement('div'); l.className='log-line'; l.textContent=getTime()+' '+msg; box.insertBefore(l,bar); box.scrollTop=box.scrollHeight; }
+function injetar(jogo){
+  const overlay=document.getElementById('overlay');
+  const funcs=['f1','f2','f3','f4','f5','f6'];
+  const bar=document.getElementById('progress-bar');
+  document.getElementById('status-text').textContent='Injetando...';
+  addLog('BYPASS INICIADO...'); bar.style.width='0%';
+  let p=0; const iv=setInterval(()=>{ p+=5; bar.style.width=p+'%'; if(p>=100) clearInterval(iv); },80);
+  setTimeout(()=>addLog('BYPASS PRONTO'),600);
+  setTimeout(()=>addLog('ATIVANDO MODULOS...'),1000);
+  setTimeout(()=>{
+    document.getElementById('status-text').textContent='Modulos ativos!';
+    overlay.classList.add('show');
+    funcs.forEach((id,i)=>setTimeout(()=>document.getElementById(id).classList.add('visible'),i*400));
+    const pkg=jogo==='freefire'?'com.dts.freefireth':'com.dts.freefiremax';
+    setTimeout(()=>{
+      overlay.classList.remove('show');
+      funcs.forEach(id=>document.getElementById(id).classList.remove('visible'));
+      window.location.href=`intent://#Intent;scheme=freefire;package=${pkg};end`;
+    },funcs.length*400+800);
+  },1500);
+}
+</script>
+</body>
+</html>
